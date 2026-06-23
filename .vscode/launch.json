@@ -1,0 +1,20 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Run Active File (CMake)",
+      "type": "cppdbg",
+      "request": "launch",
+
+      "program": "${workspaceFolder}/build/bin/Debug/${fileBasenameNoExtension}.exe",
+
+      "args": [],
+      "cwd": "${workspaceFolder}",
+      "stopAtEntry": false,
+      "externalConsole": false,
+
+      "MIMode": "gdb",
+      "preLaunchTask": "cmake build"
+    }
+  ]
+}
