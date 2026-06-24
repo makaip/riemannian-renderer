@@ -8,21 +8,13 @@
 #include "mats.h"
 #include "vecs.h"
 #include "world.h"
-
-class Camera {
-   public:
-    vec3 position;
-    vec3 rotation;
-};
+#include "camera.h"
 
 int main() {
     World world = World{};
+    Camera camera = Camera{};
 
-    vec3 pos = vec3{0.3, 0.5, 0.2};
-    vec3 dir = vec3{1, 1, 1};
-
-    vec3 accel = world.geodesic_accel(pos, dir);
-    std::cout << std::format("({}, {}, {})\n", accel.x, accel.y, accel.z);
+    
 
     return 0;
 }
