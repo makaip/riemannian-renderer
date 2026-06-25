@@ -2,6 +2,8 @@
 
 #define _USE_MATH_DEFINES
 
+#include <omp.h>
+
 #include <algorithm>
 #include <cmath>
 #include <ranges>
@@ -13,9 +15,9 @@
 #include "vecs.h"
 #include "world.h"
 
-double STEP_SIZE = 1e-1;
-double HIT_DIST = 1e-1;
-double MAX_DEPTH = 100;
+double STEP_SIZE = 1e-2;
+double HIT_DIST = 1e-2;
+double MAX_DEPTH = 500;
 
 struct Ray {
     vec3 pos;
@@ -31,7 +33,6 @@ class Camera {
     int image_height;
 
     double fov = 120;
-
 
     std::tuple<bool, vec3> march_ray(Manifold& manifold,
                                      std::vector<std::unique_ptr<Shape>>& scene,
@@ -80,7 +81,7 @@ class Camera {
                 std::vector<uint32_t>& pixels) {
         init();
 
-#pragma omp parallel for
+        #pragma omp parallel for
         for (int y = 0; y < image_height; y++) {
             for (int x = 0; x < image_width; x++) {
                 vec3 rpos = p00 + (x * pdu) + (y * pdv);
@@ -115,6 +116,10 @@ class Camera {
     vec3 pdu;
     vec3 pdv;
 
+    vec3 default_u{1, 0, 0};
+    vec3 default_v{0, 1, 0};
+    vec3 default_w{0, 0, 1};
+
     void init() {
         double th = fov * (M_PI / 180.0);
         double h = std::tan(th / 2);
@@ -122,13 +127,36 @@ class Camera {
         double vh = 2.0 * h;
         double vw = vh * (static_cast<double>(image_width) / image_height);
 
-        vec3 vu{vw, 0, 0};
-        vec3 vv{0, -vh, 0};
+        double cx = std::cos(rotation.x), sx = std::sin(rotation.x);
+        double cy = std::cos(rotation.y), sy = std::sin(rotation.y);
+        double cz = std::cos(rotation.z), sz = std::sin(rotation.z);
+
+        // clang-format off
+        mat<3> R = {
+            {cy * cz,   sx * sy * cz - cx * sz,     cx * sy * cz + sx * sz},
+            {cy * sz,   sx * sy * sz + cx * cz,     cx * sy * sz - sx * cz},
+            {sy,        sx * cy,                    cx * cy}
+        };
+        // clang-format on
+
+        auto rotate = [&](const vec3& v) -> vec3 {
+            vec3 out{0, 0, 0};
+            for (int i = 0; i < 3; i++)
+                out[i] = R[i][0] * v.x + R[i][1] * v.y + R[i][2] * v.z;
+            return out;
+        };
+
+        vec3 basis_u = rotate(default_u);
+        vec3 basis_v = rotate(default_v);
+        vec3 basis_w = rotate(default_w);
+
+        vec3 vu = vw * basis_u;
+        vec3 vv = -vh * basis_v;
 
         pdu = vu / image_width;
         pdv = vv / image_height;
 
-        vec3 vul = position - vec3{0, 0, 1} - vu / 2 - vv / 2;
+        vec3 vul = position - basis_w - (vu / 2) - (vv / 2);
         p00 = vul + 0.5 * (pdu + pdv);
     }
 };

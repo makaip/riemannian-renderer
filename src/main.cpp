@@ -2,17 +2,16 @@
 #include <SDL2/SDL.h>
 #include <stdio.h>
 
-#include <vector>
+#include <chrono>
 #include <iostream>
 #include <memory>
 #include <random>
-#include <chrono>
+#include <vector>
 
-
-#include "vecs.h"
-#include "mats.h"
 #include "camera.h"
+#include "mats.h"
 #include "shapes.h"
+#include "vecs.h"
 #include "world.h"
 
 int main() {
@@ -25,15 +24,15 @@ int main() {
     SDL_Texture* texture =
         SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888,
                           SDL_TEXTUREACCESS_STREAMING, WIDTH, HEIGHT);
-    
+
     std::random_device rd;
     std::mt19937 gen(rd());
     std::uniform_real_distribution<double> dist(-10.0, 10.0);
-    
+
     Camera camera{};
     Manifold manifold{};
     std::vector<std::unique_ptr<Shape>> scene;
-    
+
     auto plane = std::make_unique<Plane>();
     plane->normal = vec3{0, 1, 0};
     plane->height = 0;
@@ -46,21 +45,21 @@ int main() {
         scene.push_back(std::move(sphere));
     }
 
-    camera.position = vec3{0.1, 0.1, 0.1};
-    camera.rotation = vec3{0, 0, 0.5};
+    camera.position = vec3{1, 1, 1};
+    camera.rotation = vec3{0, 1, 1};
 
     camera.image_width = WIDTH;
     camera.image_height = HEIGHT;
 
     std::vector<uint32_t> pixels(WIDTH * HEIGHT);
-    
+
     auto start = std::chrono::steady_clock::now();
     camera.render(manifold, scene, pixels);
     auto end = std::chrono::steady_clock::now();
-    auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start);
+    auto duration =
+        std::chrono::duration_cast<std::chrono::microseconds>(end - start);
     std::cout << "Elapsed time: " << duration.count() << " microseconds\n";
 
-    
     bool running = true;
     while (running) {
         SDL_Event e;
