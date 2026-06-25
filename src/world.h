@@ -11,13 +11,10 @@ double h = 0.0001;
 
 class World {
    public:
-    vec4 ws(double u, double v, double w) { 
-        return vec4{
-            std::cos(u), 
-            std::sin(u) * std::cos(v), 
-            std::sin(u) * std::sin(v) * std::cos(w), 
-            std::sin(u) * std::sin(v) * std::sin(w)
-        };
+    vec4 ws(double u, double v, double w) {
+        return vec4{std::cos(u), std::sin(u) * std::cos(v),
+                    std::sin(u) * std::sin(v) * std::cos(w),
+                    std::sin(u) * std::sin(v) * std::sin(w)};
     }
 
     std::tuple<vec4, vec4, vec4> basis_vectors(double u, double v, double w) {
@@ -80,7 +77,7 @@ class World {
                     for (int l = 0; l < 3; l++)
                         Gamma[k][i][j] += g_inv[k][l] * br;
                 }
-        
+
         return Gamma;
     }
 
@@ -94,5 +91,21 @@ class World {
                     accel[k] -= Gamma[k][i][j] * vel[i] * vel[j];
 
         return accel;
+    }
+
+    std::tuple<vec3, vec3> rk4_step(const vec3 pos, const vec3 vel, double dt) {
+        auto deriv = [&](const vec3& p, const vec3& v) -> State {
+            return {v, geodesic_accel(p, v)};
+        };
+
+        auto [k1p, k1v] = deriv(s);
+        auto [k2p, k2v] =
+            deriv(pos + k1p * (dt / 2), vel + k1v * (dt / 2));
+        auto [k3p, k3v] =
+            deriv(pos + k2p * (dt / 2), vel + k2p * (dt / 2));
+        auto [k4p, k4v] = deriv(pos + k3p * dt, vel + k3v * dt);
+
+        return {pos + (k1p + k2p * 2 + k3p * 2 + k4p) * (dt / 6),
+                vel + (k1v + k2p * 2 + k3v * 2 + k4v) * (dt / 6)};
     }
 };
