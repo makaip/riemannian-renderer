@@ -7,19 +7,16 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 include(FetchContent)
 
 FetchContent_Declare(
-    glfw
-    GIT_REPOSITORY https://github.com/glfw/glfw.git
-    GIT_TAG        3.4
+    SDL2
+    GIT_REPOSITORY https://github.com/libsdl-org/SDL.git
+    GIT_TAG        release-2.30.3
     GIT_SHALLOW    TRUE
 )
 
-set(GLFW_BUILD_DOCS OFF CACHE BOOL "" FORCE)
-set(GLFW_BUILD_TESTS OFF CACHE BOOL "" FORCE)
-set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(SDL_SHARED OFF CACHE BOOL "" FORCE)
+set(SDL_STATIC ON  CACHE BOOL "" FORCE)
 
-FetchContent_MakeAvailable(glfw)
-
-find_package(OpenGL REQUIRED)
+FetchContent_MakeAvailable(SDL2)
 
 add_executable(${PROJECT_NAME}
     src/main.cpp
@@ -27,6 +24,6 @@ add_executable(${PROJECT_NAME}
 
 target_link_libraries(${PROJECT_NAME}
     PRIVATE
-    glfw
-    OpenGL::GL
+    SDL2::SDL2-static
+    SDL2::SDL2main
 )

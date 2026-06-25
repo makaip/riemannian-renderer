@@ -16,16 +16,18 @@ class Camera {
     vec3 position;
     vec3 rotation;
 
-    int image_width = 400;
+    int image_width = 640;
     int image_height = 400;
 
     double fov = 90;
 
     vec3 march_ray() {}
-
     void render() {}
 
    private:
+   // referencing chapter 12 of RTIOW
+   // https://raytracing.github.io/books/RayTracingInOneWeekend.html#positionablecamera
+   
     vec3 p00;
     vec3 pdu;
     vec3 pdv;
