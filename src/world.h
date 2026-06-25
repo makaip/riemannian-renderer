@@ -12,19 +12,19 @@ class Manifold {
     double h = 0.0001;
 
     vec4 ws(double u, double v, double w) {
-        return vec4{
-            10 * std::cos(u),
-            10 * std::sin(u) * std::cos(v),
-            10 * std::sin(u) * std::sin(v) * std::cos(w),
-            10 * std::sin(u) * std::sin(v) * std::sin(w)
-        };
-
         // return vec4{
-        //     std::cosh(u),
-        //     std::sinh(u) * std::cos(v),
-        //     std::sinh(u) * std::sin(v) * std::cos(w),
-        //     std::sinh(u) * std::sin(v) * std::sin(w)
-        // }
+        //     10 * std::cos(u),
+        //     10 * std::sin(u) * std::cos(v),
+        //     10 * std::sin(u) * std::sin(v) * std::cos(w),
+        //     10 * std::sin(u) * std::sin(v) * std::sin(w)
+        // };
+
+        return vec4{
+            std::cosh(u),
+            std::sinh(u) * std::cos(v),
+            std::sinh(u) * std::sin(v) * std::cos(w),
+            std::sinh(u) * std::sin(v) * std::sin(w)
+        };
 
         // return vec4{
         //     u,

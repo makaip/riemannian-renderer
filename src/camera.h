@@ -15,7 +15,7 @@
 
 double STEP_SIZE = 1e-1;
 double HIT_DIST = 1e-1;
-double MAX_DEPTH = 1000;
+double MAX_DEPTH = 100;
 
 struct Ray {
     vec3 pos;
@@ -32,6 +32,7 @@ class Camera {
 
     double fov = 120;
 
+
     std::tuple<bool, vec3> march_ray(Manifold& manifold,
                                      std::vector<std::unique_ptr<Shape>>& scene,
                                      vec3 pos, vec3 dir) {
@@ -42,18 +43,30 @@ class Camera {
         vec3 tmp_dir = dir;
         int steps = 0;
 
-        while (!hit && steps < MAX_DEPTH) {
-            auto [new_pos, new_dir] =
-                manifold.step(tmp_pos, tmp_dir, STEP_SIZE);
+        while (steps < MAX_DEPTH) {
+            double min_dist = 1e10;
+            Shape* closest_shape = nullptr;
 
             for (const std::unique_ptr<Shape>& shape : scene) {
-                if (shape->sdf(new_pos) < HIT_DIST) {
-                    std::array<vec4, 3> basis = manifold.basis_vectors(new_pos);
-                    mat<3> g = manifold.metric_tensor(new_pos, basis);
-                    norm = shape->sdf_normal(new_pos, inverse(g));
-                    hit = true;
+                double dist = shape->sdf(tmp_pos);
+                if (dist < min_dist) {
+                    min_dist = dist;
+                    closest_shape = shape.get();
                 }
             }
+
+            if (min_dist < HIT_DIST) {
+                std::array<vec4, 3> basis = manifold.basis_vectors(tmp_pos);
+                mat<3> g = manifold.metric_tensor(tmp_pos, basis);
+                norm = closest_shape->sdf_normal(tmp_pos, inverse(g));
+                hit = true;
+                break;
+            }
+
+            double dt = std::min(min_dist * 0.8, 0.4);
+            if (dt < 1e-4) dt = 1e-4;
+
+            auto [new_pos, new_dir] = manifold.step(tmp_pos, tmp_dir, dt);
 
             tmp_pos = new_pos;
             tmp_dir = new_dir;

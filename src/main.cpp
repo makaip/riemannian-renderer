@@ -34,10 +34,10 @@ int main() {
     Manifold manifold{};
     std::vector<std::unique_ptr<Shape>> scene;
     
-    // auto plane = std::make_unique<Plane>();
-    // plane->normal = vec3{0, 1, 0};
-    // plane->height = 0;
-    // scene.push_back(std::move(plane));
+    auto plane = std::make_unique<Plane>();
+    plane->normal = vec3{0, 1, 0};
+    plane->height = 0;
+    scene.push_back(std::move(plane));
 
     for (int i = 0; i < 300; i++) {
         auto sphere = std::make_unique<Sphere>();
