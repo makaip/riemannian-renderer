@@ -34,7 +34,7 @@ class Camera {
 
     double fov = 120;
 
-    std::tuple<bool, vec3> march_ray(Manifold& manifold,
+    std::tuple<bool, vec3, int> march_ray(Manifold& manifold,
                                      std::vector<std::unique_ptr<Shape>>& scene,
                                      vec3 pos, vec3 dir) {
         bool hit = false;
@@ -74,7 +74,7 @@ class Camera {
             steps++;
         }
 
-        return {hit, norm};
+        return {hit, norm, steps};
     }
 
     void render(Manifold& manifold, std::vector<std::unique_ptr<Shape>>& scene,
@@ -84,25 +84,36 @@ class Camera {
         #pragma omp parallel for
         for (int y = 0; y < image_height; y++) {
             for (int x = 0; x < image_width; x++) {
+                int col_r = 1, col_g = 1, col_b = 1;
                 vec3 rpos = p00 + (x * pdu) + (y * pdv);
-                vec3 rdir = normalize(rpos - position);
+                vec3 rdir = rpos - position;
 
-                int r = 1;
-                int g = 1;
-                int b = 1;
-                int a = 255;
+                std::array<vec4, 3> basis = manifold.basis_vectors(position);
+                mat<3> g = manifold.metric_tensor(position, basis);
 
-                auto [hit, norm] = march_ray(manifold, scene, rpos, rdir);
-                if (hit) {
-                    r = std::clamp(static_cast<int>((norm.x * 0.5 + 0.5) * 255),
-                                   0, 255);
-                    g = std::clamp(static_cast<int>((norm.y * 0.5 + 0.5) * 255),
-                                   0, 255);
-                    b = std::clamp(static_cast<int>((norm.z * 0.5 + 0.5) * 255),
-                                   0, 255);
+                // WRT v^T * g *v
+                double metric_norm_sq = 0;
+                for (int i = 0; i < 3; i++) {
+                    for (int j = 0; j < 3; j++) {
+                        metric_norm_sq += rdir[i] * g[i][j] * rdir[j];
+                    }
                 }
 
-                uint32_t hexValue = packRGBAasARGB(r, g, b, 255);
+                double scale = 1.0 / std::sqrt(metric_norm_sq);
+                rdir = vec3{rdir.x * scale, rdir.y * scale, rdir.z * scale};
+                auto [hit, norm, depth] = march_ray(manifold, scene, rpos, rdir);
+                double depth_col = MAX_DEPTH / (depth + MAX_DEPTH);
+
+                if (hit) {
+                    col_r = std::clamp(
+                        static_cast<int>((norm.x * 0.5 + 0.5) * 255 * depth_col), 0, 255);
+                    col_g = std::clamp(
+                        static_cast<int>((norm.y * 0.5 + 0.5) * 255 * depth_col), 0, 255);
+                    col_b = std::clamp(
+                        static_cast<int>((norm.z * 0.5 + 0.5) * 255 * depth_col), 0, 255);
+                }
+
+                uint32_t hexValue = packRGBAasARGB(col_r, col_g, col_b, 255);
                 pixels[y * image_width + x] = hexValue;
             }
         }
