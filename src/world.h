@@ -1,16 +1,16 @@
+#pragma once
+
 #include <array>
 #include <cmath>
-#include <fstream>
-#include <iostream>
 #include <vector>
 
 #include "mats.h"
 #include "vecs.h"
 
-double h = 0.0001;
-
-class World {
+class Manifold {
    public:
+    double h = 0.0001;
+
     vec4 ws(double u, double v, double w) {
         return vec4{std::cos(u), std::sin(u) * std::cos(v),
                     std::sin(u) * std::sin(v) * std::cos(w),
@@ -93,19 +93,17 @@ class World {
         return accel;
     }
 
-    std::tuple<vec3, vec3> rk4_step(const vec3 pos, const vec3 vel, double dt) {
-        auto deriv = [&](const vec3& p, const vec3& v) -> State {
+    std::tuple<vec3, vec3> rk4_step(vec3 pos, vec3 vel, double dt) {
+        auto deriv = [&](const vec3& p, const vec3& v) -> std::tuple<vec3, vec3> {
             return {v, geodesic_accel(p, v)};
         };
 
-        auto [k1p, k1v] = deriv(s);
-        auto [k2p, k2v] =
-            deriv(pos + k1p * (dt / 2), vel + k1v * (dt / 2));
-        auto [k3p, k3v] =
-            deriv(pos + k2p * (dt / 2), vel + k2p * (dt / 2));
+        auto [k1p, k1v] = deriv(pos, vel);
+        auto [k2p, k2v] = deriv(pos + k1p * (dt / 2), vel + k1v * (dt / 2));
+        auto [k3p, k3v] = deriv(pos + k2p * (dt / 2), vel + k2v * (dt / 2));
         auto [k4p, k4v] = deriv(pos + k3p * dt, vel + k3v * dt);
 
         return {pos + (k1p + k2p * 2 + k3p * 2 + k4p) * (dt / 6),
-                vel + (k1v + k2p * 2 + k3v * 2 + k4v) * (dt / 6)};
+                vel + (k1v + k2v * 2 + k3v * 2 + k4v) * (dt / 6)};
     }
 };

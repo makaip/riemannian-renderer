@@ -18,6 +18,8 @@ set(SDL_STATIC ON  CACHE BOOL "" FORCE)
 
 FetchContent_MakeAvailable(SDL2)
 
+find_package(OpenMP REQUIRED)
+
 add_executable(${PROJECT_NAME}
     src/main.cpp
 )
@@ -26,4 +28,5 @@ target_link_libraries(${PROJECT_NAME}
     PRIVATE
     SDL2::SDL2-static
     SDL2::SDL2main
+    OpenMP::OpenMP_CXX
 )

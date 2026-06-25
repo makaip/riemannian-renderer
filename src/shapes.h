@@ -1,10 +1,23 @@
+#pragma once
+
 #include "vecs.h"
 
-struct Shape
-{
+struct Shape {
     int id;
 
-    virtual double sdf(vec3 point) {};
+    virtual double sdf(vec3 point) = 0;
+
+    vec3 sdf_normal(vec3 point, double h = 1e-4) {
+        double dx = sdf(vec3{point.x + h, point.y, point.z}) -
+                    sdf(vec3{point.x - h, point.y, point.z});
+        double dy = sdf(vec3{point.x, point.y + h, point.z}) -
+                    sdf(vec3{point.x, point.y - h, point.z});
+        double dz = sdf(vec3{point.x, point.y, point.z + h}) -
+                    sdf(vec3{point.x, point.y, point.z - h});
+        
+        return normalize(vec3{dx, dy, dz});
+    }
+
     virtual ~Shape() = default;
 };
 
@@ -21,7 +34,5 @@ struct Sphere : Shape {
     vec3 position;
     double radius;
 
-    double sdf(vec3 point) override {
-        return norm(position - point) - radius;
-    };
+    double sdf(vec3 point) override { return norm(position - point) - radius; };
 };
