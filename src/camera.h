@@ -39,16 +39,17 @@ class Camera {
         vec3 norm{0, 0, 0};
 
         vec3 tmp_pos = pos;
-        vec tmp_dir = dir;
+        vec3 tmp_dir = dir;
         int steps = 0;
 
         while (!hit && steps < MAX_DEPTH) {
             auto [new_pos, new_dir] =
-                manifold.rk4_step(tmp_pos, tmp_dir, STEP_SIZE);
+                manifold.step(tmp_pos, tmp_dir, STEP_SIZE);
 
             for (const std::unique_ptr<Shape>& shape : scene) {
                 if (shape->sdf(new_pos) < HIT_DIST) {
-                    mat<3> g = manifold.metric_tensor(new_pos.x, new_pos.y, new_pos.z);
+                    std::array<vec4, 3> basis = manifold.basis_vectors(new_pos);
+                    mat<3> g = manifold.metric_tensor(new_pos, basis);
                     norm = shape->sdf_normal(new_pos, inverse(g));
                     hit = true;
                 }
@@ -70,7 +71,7 @@ class Camera {
         for (int y = 0; y < image_height; y++) {
             for (int x = 0; x < image_width; x++) {
                 vec3 rpos = p00 + (x * pdu) + (y * pdv);
-                vec3 rdir = rpos - position;
+                vec3 rdir = normalize(rpos - position);
 
                 int r = 1;
                 int g = 1;

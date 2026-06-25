@@ -16,8 +16,8 @@
 #include "world.h"
 
 int main() {
-    const int WIDTH = 200;
-    const int HEIGHT = 200;
+    const int WIDTH = 400;
+    const int HEIGHT = 400;
 
     SDL_Window* window = SDL_CreateWindow("pixels", 100, 100, WIDTH, HEIGHT, 0);
     SDL_Renderer* renderer =
@@ -37,8 +37,7 @@ int main() {
     // auto plane = std::make_unique<Plane>();
     // plane->normal = vec3{0, 1, 0};
     // plane->height = 0;
-
-    scene.push_back(std::move(plane));
+    // scene.push_back(std::move(plane));
 
     for (int i = 0; i < 300; i++) {
         auto sphere = std::make_unique<Sphere>();
