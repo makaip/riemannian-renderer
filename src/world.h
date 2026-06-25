@@ -12,9 +12,26 @@ class Manifold {
     double h = 0.0001;
 
     vec4 ws(double u, double v, double w) {
-        return vec4{std::cos(u), std::sin(u) * std::cos(v),
-                    std::sin(u) * std::sin(v) * std::cos(w),
-                    std::sin(u) * std::sin(v) * std::sin(w)};
+        // return vec4{
+        //     std::cos(u), 
+        //     std::sin(u) * std::cos(v),
+        //     std::sin(u) * std::sin(v) * std::cos(w),
+        //     std::sin(u) * std::sin(v) * std::sin(w)
+        // };
+
+        return vec4{
+            u, 
+            (1 + (v * v)) / (1 - (v * v)),
+            (2 * w) / (1 - (w * w)),
+            (1 + (w * w)) / (1 - (w * w))
+        };
+
+        // return vec4{
+        //     u,
+        //     v,
+        //     w,
+        //     0
+        // };
     }
 
     std::tuple<vec4, vec4, vec4> basis_vectors(double u, double v, double w) {
@@ -32,7 +49,8 @@ class Manifold {
         mat<3> g_ijk = mat<3>{};
 
         for (int i = 0; i < 3; i++)
-            for (int j = 0; j < 3; j++) g_ijk[i][j] = dot(l[i], l[j]);
+            for (int j = 0; j < 3; j++)
+                g_ijk[i][j] = dot(l[i], l[j]);
 
         return g_ijk;
     }

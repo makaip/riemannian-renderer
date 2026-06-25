@@ -13,9 +13,9 @@
 #include "vecs.h"
 #include "world.h"
 
-double STEP_SIZE = 1e-2;
-double HIT_DIST = 1e-2;
-double MAX_DEPTH = 10;
+double STEP_SIZE = 1e-1;
+double HIT_DIST = 1e-1;
+double MAX_DEPTH = 1000;
 
 struct Ray {
     vec3 pos;
@@ -27,14 +27,14 @@ class Camera {
     vec3 position;
     vec3 rotation;
 
-    int image_width = 640;
-    int image_height = 400;
+    int image_width;
+    int image_height;
 
-    double fov = 90;
+    double fov = 120;
 
     std::tuple<bool, vec3> march_ray(Manifold& manifold,
-                                     std::vector<Shape>& scene, vec3 pos,
-                                     vec3 dir) {
+                                     std::vector<std::unique_ptr<Shape>>& scene,
+                                     vec3 pos, vec3 dir) {
         bool hit = false;
         vec3 norm{0, 0, 0};
 
@@ -46,10 +46,13 @@ class Camera {
             auto [new_pos, new_dir] =
                 manifold.rk4_step(tmp_pos, tmp_dir, STEP_SIZE);
 
-            hit = std::ranges::any_of(scene, [&](Shape& shape) {
-                norm = shape.sdf_normal(new_pos);
-                return shape.sdf(new_pos) < HIT_DIST;
-            });
+            for (const std::unique_ptr<Shape>& shape : scene) {
+                if (shape->sdf(new_pos) < HIT_DIST) {
+                    mat<3> g = manifold.metric_tensor(new_pos.x, new_pos.y, new_pos.z);
+                    norm = shape->sdf_normal(new_pos, inverse(g));
+                    hit = true;
+                }
+            }
 
             tmp_pos = new_pos;
             tmp_dir = new_dir;
@@ -59,11 +62,11 @@ class Camera {
         return {hit, norm};
     }
 
-    void render(Manifold& manifold, std::vector<Shape>& scene,
+    void render(Manifold& manifold, std::vector<std::unique_ptr<Shape>>& scene,
                 std::vector<uint32_t>& pixels) {
         init();
 
-        #pragma omp parallel for
+#pragma omp parallel for
         for (int y = 0; y < image_height; y++) {
             for (int x = 0; x < image_width; x++) {
                 vec3 rpos = p00 + (x * pdu) + (y * pdv);
@@ -76,9 +79,12 @@ class Camera {
 
                 auto [hit, norm] = march_ray(manifold, scene, rpos, rdir);
                 if (hit) {
-                    r = std::clamp(static_cast<int>(norm.x) * 255, 0, 255);
-                    g = std::clamp(static_cast<int>(norm.y) * 255, 0, 255);
-                    b = std::clamp(static_cast<int>(norm.z) * 255, 0, 255);
+                    r = std::clamp(static_cast<int>((norm.x * 0.5 + 0.5) * 255),
+                                   0, 255);
+                    g = std::clamp(static_cast<int>((norm.y * 0.5 + 0.5) * 255),
+                                   0, 255);
+                    b = std::clamp(static_cast<int>((norm.z * 0.5 + 0.5) * 255),
+                                   0, 255);
                 }
 
                 uint32_t hexValue = packRGBAasARGB(r, g, b, 255);
@@ -99,7 +105,7 @@ class Camera {
         double th = fov * (M_PI / 180.0);
         double h = std::tan(th / 2);
 
-        double vh = 2.0;
+        double vh = 2.0 * h;
         double vw = vh * (static_cast<double>(image_width) / image_height);
 
         vec3 vu{vw, 0, 0};
