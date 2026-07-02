@@ -70,7 +70,7 @@ struct Sphere : Shape {
     double sdf(vec3 point_uvw) override {
         vec4 point_4d = m->ws(point_uvw.x, point_uvw.y, point_uvw.z);
         vec4 diff = point_4d - center_4d;
-        double chordal_dist = std::sqrt(dot(diff, diff));
+        double chordal_dist = std::sqrt(dot(diff, diff));   // todo make this generalize to the manifold
         return chordal_dist - radius;
     }
 };

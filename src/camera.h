@@ -5,6 +5,7 @@
 #include <omp.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <ranges>
 #include <vector>
@@ -34,9 +35,9 @@ class Camera {
 
     double fov = 120;
 
-    std::tuple<bool, vec3, int> march_ray(Manifold& manifold,
-                                     std::vector<std::unique_ptr<Shape>>& scene,
-                                     vec3 pos, vec3 dir) {
+    std::tuple<bool, vec3, int> march_ray(
+        Manifold& manifold, std::vector<std::unique_ptr<Shape>>& scene,
+        vec3 pos, vec3 dir) {
         bool hit = false;
         vec3 norm{0, 0, 0};
 
@@ -81,15 +82,15 @@ class Camera {
                 std::vector<uint32_t>& pixels) {
         init();
 
+        std::array<vec4, 3> basis = manifold.basis_vectors(position);
+        mat<3> g = manifold.metric_tensor(position, basis);
+
         #pragma omp parallel for
         for (int y = 0; y < image_height; y++) {
             for (int x = 0; x < image_width; x++) {
                 int col_r = 1, col_g = 1, col_b = 1;
                 vec3 rpos = p00 + (x * pdu) + (y * pdv);
                 vec3 rdir = rpos - position;
-
-                std::array<vec4, 3> basis = manifold.basis_vectors(position);
-                mat<3> g = manifold.metric_tensor(position, basis);
 
                 // WRT v^T * g *v
                 double metric_norm_sq = 0;
@@ -101,16 +102,22 @@ class Camera {
 
                 double scale = 1.0 / std::sqrt(metric_norm_sq);
                 rdir = vec3{rdir.x * scale, rdir.y * scale, rdir.z * scale};
-                auto [hit, norm, depth] = march_ray(manifold, scene, rpos, rdir);
-                double depth_col = MAX_DEPTH / (depth + MAX_DEPTH);
+
+                auto [hit, norm, depth] =
+                    march_ray(manifold, scene, rpos, rdir);
+
+                double depth_col = MAX_DEPTH / ((4 * depth) + MAX_DEPTH);
 
                 if (hit) {
-                    col_r = std::clamp(
-                        static_cast<int>((norm.x * 0.5 + 0.5) * 255 * depth_col), 0, 255);
-                    col_g = std::clamp(
-                        static_cast<int>((norm.y * 0.5 + 0.5) * 255 * depth_col), 0, 255);
-                    col_b = std::clamp(
-                        static_cast<int>((norm.z * 0.5 + 0.5) * 255 * depth_col), 0, 255);
+                    col_r = std::clamp(static_cast<int>((norm.x * 0.5 + 0.5) *
+                                                        255 * depth_col),
+                                       0, 255);
+                    col_g = std::clamp(static_cast<int>((norm.y * 0.5 + 0.5) *
+                                                        255 * depth_col),
+                                       0, 255);
+                    col_b = std::clamp(static_cast<int>((norm.z * 0.5 + 0.5) *
+                                                        255 * depth_col),
+                                       0, 255);
                 }
 
                 uint32_t hexValue = packRGBAasARGB(col_r, col_g, col_b, 255);

@@ -58,6 +58,10 @@ class Manifold {
     }
 
     vec3 proj_manifold(vec3 pos, vec4 target, int iters = 10) {
+        std::array<vec4, 3> J = basis_vectors(pos);
+        mat<3> g = metric_tensor(pos, J);
+        mat<3> g_inv = inverse(g);
+
         for (int i = 0; i < iters; i++) {
             vec4 current = ws(pos.x, pos.y, pos.z);
             vec4 residual = current - target;
@@ -65,11 +69,7 @@ class Manifold {
             if (dot(residual, residual) < 1e-5)
                 break;
             
-            std::array<vec4, 3> J = basis_vectors(pos);
             vec3 Jtr{};
-
-            mat<3> g = metric_tensor(pos, J);
-            mat<3> g_inv = inverse(g);
 
             for (int j = 0; j < 3; j++)
                 Jtr[j] = dot(J[j], residual);

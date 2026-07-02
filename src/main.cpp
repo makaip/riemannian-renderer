@@ -33,14 +33,14 @@ int main() {
     Manifold manifold{};
     std::vector<std::unique_ptr<Shape>> scene;
 
-    auto plane =
-        std::make_unique<Plane>(vec3{0, -1, 0}, vec3{0, 1, 0}, &manifold);
-    plane->id = 0;
-    scene.push_back(std::move(plane));
+    // auto plane =
+    //     std::make_unique<Plane>(vec3{0, -1, 0}, vec3{0, 1, 0}, &manifold);
+    // plane->id = 0;
+    // scene.push_back(std::move(plane));
 
-    for (int i = 0; i < 300; i++) {
+    for (int i = 0; i < 100; i++) {
         auto sphere = std::make_unique<Sphere>(
-            vec3{dist(gen), dist(gen), dist(gen)}, 0.25, &manifold);
+            vec3{dist(gen), dist(gen), dist(gen)}, 0.1, &manifold);
         sphere->id = i + 1;
         scene.push_back(std::move(sphere));
     }
